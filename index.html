@@ -71,7 +71,7 @@ let KEY = '';
 try { const m = location.hash.match(/k=([a-f0-9]+)/); if (m) { localStorage.setItem('mavie_k', m[1]); } KEY = localStorage.getItem('mavie_k') || ''; } catch(e) { const m = location.hash.match(/k=([a-f0-9]+)/); KEY = m ? m[1] : ''; }
 if (!KEY) { KEY = (prompt('Clé de l\'app (une seule fois) :') || '').trim(); try { localStorage.setItem('mavie_k', KEY); } catch(e) {} } const API = "https://script.google.com/macros/s/AKfycbzNBxZojnQRXSYF-kJ-0BJl8pSoMuaV8t1MvRHmkJMlfAYRUUl_BbLqLVIiutDRNOSi5g/exec";
 const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
-let view = 'home', D = null, H = null, A = null, semaine = null, semA = null, tFiltre = 'jour';
+let RT = []; let view = 'home', D = null, H = null, A = null, semaine = null, semA = null, tFiltre = 'jour';
 
 async function call(fn, ...args){ try { const r = await fetch(API + '?k=' + KEY + '&api=rpc&fn=' + fn + '&a=' + encodeURIComponent(JSON.stringify(args)) + '&_=' + Date.now(), {credentials:'omit'}); const j = await r.json(); if (j.error) throw new Error(j.error); return j.r; } catch (e) { toast('⚠️ ' + e.message); throw e; } }
 const $ = s => document.querySelector(s);
@@ -85,7 +85,7 @@ function go(v){ view=v; document.querySelectorAll('nav button').forEach(b=>b.cla
 
 async function load(){
   if (!semA) { const d=new Date(); d.setDate(d.getDate()-((d.getDay()+6)%7)); semA=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-  if (view==='home') H = await call('getHome'); else if (view==='agenda') A = await call('getSemaine', semA); else D = await call('getAll');
+  if (view==='home') H = await call('getHome2'); else if (view==='agenda') A = await call('getSemaine', semA); else { D = await call('getAll'); if (view==='taches') RT = await call('getRoutine'); }
   if (D && !semaine) semaine = D.semaine;
   render();
 }
@@ -105,6 +105,8 @@ function vHome(){
   const ev = H.events.length ? H.events.map(e=>`<div class="row"><span class="dot" style="background:${esc(e.couleur||'#ccc')}"></span>
       <div class="t">${esc(e.titre)}<div class="m">${e.journee?'Toute la journée':esc(e.debut)+' – '+esc(e.fin)} · ${esc(/@/.test(e.agenda)?'Pro':(e.agenda||''))}</div></div></div>`).join('')
     : '<div class="empty">Rien de prévu 🌸</div>';
+  const ro = H.routine||[], nbR = ro.filter(r=>r.fait).length;
+  const rout = ro.length ? `<div class="card"><h2>☀️ Routine du jour (${nbR}/${ro.length})</h2>${ro.map(r=>`<div class="row ${r.fait?'done':''}"><button class="ck" onclick="routTog('${r.id}',this)">${r.fait?'✓':''}</button><div class="t">${esc(r.titre)}</div></div>`).join('')}</div>` : '';
   const ta = H.taches.length ? H.taches.map(t=>rowTache(t,true)).join('') : '<div class="empty">Aucune tâche pour aujourd\'hui</div>';
   const me = H.menage.length ? H.menage.map(m=>`<div class="row ${m.fait?'done':''}"><button class="ck" onclick="menFait('${m.id}',this)">${m.fait?'✓':''}</button>
       <div class="t">${esc(m.tache)}<div class="m">${esc(m.piece)} · ${esc(m.duree_min)} min</div></div></div>`).join('')
@@ -112,6 +114,7 @@ function vHome(){
   return `
   <div class="card ${H.repos?'repos':''}"><h2>${H.repos?'🌿 Jour de repos — le pro est masqué':'Journée normale'}
     <button class="s" onclick="repos(${!H.repos})">${H.repos?'Annuler':'Repos aujourd\'hui'}</button></h2></div>
+  ${rout}
   <div class="card"><h2>📅 Aujourd'hui</h2>${ev}</div>
   <div class="card"><h2>✅ À faire <button class="s" onclick="go('taches')">Tout voir</button></h2>${ta}</div>
   <div class="card"><h2>🧽 Ménage du jour (3 max)</h2>${me}</div>
@@ -120,6 +123,7 @@ function vHome(){
     <button class="card" style="margin:0" onclick="go('courses')">🛒 Courses<br><b>${H.courses}</b></button>
   </div>`;
 }
+async function routTog(id, el){ const row=el.closest('.row'); const on=!row.classList.contains('done'); row.classList.toggle('done',on); el.textContent=on?'✓':''; await call('routineToggle', id); load(); }
 async function repos(on){ await call('setRepos', on); toast(on?'Repos activé 🌿':'Repos annulé'); load(); }
 async function menFait(id, el){ const row=el.closest('.row'); const on=!row.classList.contains('done'); row.classList.toggle('done',on); el.textContent=on?'✓':''; await call('menageToggle', id); if(on) toast('Bravo ✨'); load(); }
 
@@ -154,8 +158,13 @@ function vTaches(){
     <div class="f"><select id="nd"><option value="perso">Perso</option><option value="pro">Pro</option></select>
       <input id="ndate" type="date" value="${today}"><button class="p" onclick="newT()">+</button></div></div>
   <div class="seg">${seg}</div>
-  <div class="card">${cur.length?cur.map(t=>rowTache(t)).join(''):'<div class="empty">Rien ici 🌸</div>'}</div>`;
+  <div class="card">${cur.length?cur.map(t=>rowTache(t)).join(''):'<div class="empty">Rien ici 🌸</div>'}</div>
+  <div class="card"><h2>🔁 Routine (chaque jour)</h2>${RT.map(r=>`<div class="row"><div class="t">${esc(r.titre)}<div class="m">${esc(r.jours)}</div></div><span class="tag ${r.domaine}">${esc(r.domaine)}</span><button class="x" onclick="if(confirm('Retirer de la routine ?'))supp('Routine','${r.id}')">×</button></div>`).join('')}
+    <div class="f"><input id="rt" placeholder="Nouvelle tâche de routine"></div>
+    <div class="f"><select id="rd"><option value="perso">Perso</option><option value="pro">Pro</option></select><input id="rj" value="tous" placeholder="tous / lun,mer / m24"><button class="p" onclick="newR()">+</button></div>
+    <div class="hint">Jours : « tous », ou « lun,mer,ven », ou « m24 » (le 24 du mois).</div></div>`;
 }
+async function newR(){ const t=$('#rt').value.trim(); if(!t) return; await call('addRoutine', t, $('#rd').value, $('#rj').value.trim()||'tous'); toast('Ajouté à la routine'); load(); }
 async function newT(){ const titre=$('#nt').value.trim(); if(!titre) return;
   await call('addTache',{titre, domaine:$('#nd').value, date:$('#ndate').value}); toast('Ajouté'); load(); }
 async function trier(id, dom){ await call('updateTache', id, {domaine:dom, date:D.today}); load(); }
