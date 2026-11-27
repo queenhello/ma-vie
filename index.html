@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ma vie</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#fbf7f4">
+<meta name="apple-mobile-web-app-title" content="Ma vie">
+<style>
+:root{--bg:#fbf7f4;--card:#fff;--ink:#2b2230;--mute:#8a7f8f;--line:#eee5ea;--acc:#e47aa6;--acc2:#7fb7a4;--pro:#8e7cc3;--warn:#f0a35e;--r:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header{padding:calc(14px + env(safe-area-inset-top)) 18px 6px}
+h1{font-size:22px;margin:0}.sub{color:var(--mute);font-size:14px;text-transform:capitalize}
+main{padding:6px 14px;max-width:720px;margin:auto}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(60,30,60,.06)}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .m{color:var(--mute);font-size:13px}
+.done .t{text-decoration:line-through;color:var(--mute)}
+.ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--acc);flex:none;display:grid;place-items:center;background:#fff}
+.done .ck{background:var(--acc);color:#fff}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#f3eef5;color:var(--mute);white-space:nowrap}
+.tag.pro{background:#ece8f7;color:var(--pro)}.tag.perso{background:#fde9f1;color:var(--acc)}.tag.late{background:#fdebd9;color:#b86a2a}
+button{font:inherit;border:0;border-radius:12px;padding:10px 14px;background:#f3eef5;color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);color:#fff}button.s{padding:6px 10px;font-size:13px}
+button.x{background:none;color:var(--mute);padding:4px 8px;font-size:18px}
+input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;width:100%;color:var(--ink)}
+.f{display:flex;gap:8px;margin-top:8px}.f>*{flex:1}.f>button{flex:none}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border-radius:0;padding:10px 0 8px;font-size:11px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button b{font-size:21px;font-weight:normal}nav button.on{color:var(--acc)}
+.fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--acc);color:#fff;font-size:30px;box-shadow:0 4px 12px rgba(228,122,166,.45);z-index:6;padding:0}
+.sheet{position:fixed;inset:0;background:rgba(40,20,40,.35);display:none;align-items:flex-end;z-index:9}
+.sheet.on{display:flex}.sheet>div{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.hint{color:var(--mute);font-size:13px;margin-top:6px}
+.empty{color:var(--mute);font-size:14px;padding:4px 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.seg button{padding:6px 12px;font-size:14px}.seg button.on{background:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rayon{font-size:12px;color:var(--acc2);font-weight:700;text-transform:uppercase;margin-top:10px}
+.repos{background:#e9f5f0}
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:10}
+#toast.on{opacity:.92}
+.load{color:var(--mute);text-align:center;padding:30px}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Ma vie</h1><div class="sub" id="sub"></div></header>
+<main id="v"><div class="load">Chargement…</div></main>
+
+<button class="fab" onclick="openCap()">+</button>
+<nav id="nav">
+  <button data-v="home" class="on"><b>🏠</b>Accueil</button>
+  <button data-v="taches"><b>✅</b>Tâches</button>
+  <button data-v="courses"><b>🛒</b>Courses</button>
+  <button data-v="maison"><b>🧽</b>Maison</button>
+  <button data-v="menus"><b>🍝</b>Menus</button>
+</nav>
+
+<div class="sheet" id="cap" onclick="if(event.target===this)closeCap()"><div>
+  <b>Note rapide</b>
+  <div class="f"><input id="capT" placeholder="ex : appeler l'agence / acheter lait, œufs / pro monter vidéo" enterkeyhint="done"></div>
+  <div class="hint">« acheter … » → courses · « pro … » → tâche pro du jour · sinon → à trier</div>
+  <div class="f"><button onclick="closeCap()">Annuler</button><button class="p" onclick="doCap()">Ajouter</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+let KEY = '';
+try { const m = location.hash.match(/k=([a-f0-9]+)/); if (m) { localStorage.setItem('mavie_k', m[1]); } KEY = localStorage.getItem('mavie_k') || ''; } catch(e) { const m = location.hash.match(/k=([a-f0-9]+)/); KEY = m ? m[1] : ''; }
+if (!KEY) { KEY = (prompt('Clé de l\'app (une seule fois) :') || '').trim(); try { localStorage.setItem('mavie_k', KEY); } catch(e) {} } const API = "https://script.google.com/macros/s/AKfycbzNBxZojnQRXSYF-kJ-0BJl8pSoMuaV8t1MvRHmkJMlfAYRUUl_BbLqLVIiutDRNOSi5g/exec";
+const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+let view = 'home', D = null, H = null, semaine = null, tFiltre = 'jour';
+
+async function call(fn, ...args){ try { const r = await fetch(API + '?k=' + KEY + '&api=rpc&fn=' + fn + '&a=' + encodeURIComponent(JSON.stringify(args)) + '&_=' + Date.now(), {credentials:'omit'}); const j = await r.json(); if (j.error) throw new Error(j.error); return j.r; } catch (e) { toast('⚠️ ' + e.message); throw e; } }
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),1800); }
+function fmtD(s){ if(!s) return ''; const [y,m,d]=s.split('-'); return d+'/'+m; }
+function addDays(s,n){ const [y,m,d]=s.split('-').map(Number); const x=new Date(y,m-1,d+n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.dataset.v));
+function go(v){ view=v; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v)); render(); load(); }
+
+async function load(){
+  if (view==='home') H = await call('getHome'); else D = await call('getAll');
+  if (D && !semaine) semaine = D.semaine;
+  render();
+}
+
+function render(){
+  const v = $('#v');
+  const titles = {home:'Ma vie',taches:'Tâches',courses:'Courses',maison:'Maison',menus:'Menus'};
+  $('#ttl').textContent = titles[view];
+  $('#sub').textContent = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  if (view==='home' ? !H : !D) { v.innerHTML='<div class="load">Chargement…</div>'; return; }
+  v.innerHTML = ({home:vHome,taches:vTaches,courses:vCourses,maison:vMaison,menus:vMenus})[view]();
+}
+
+// ---------- ACCUEIL ----------
+function vHome(){
+  const ev = H.events.length ? H.events.map(e=>`<div class="row"><span class="dot" style="background:${esc(e.couleur||'#ccc')}"></span>
+      <div class="t">${esc(e.titre)}<div class="m">${e.journee?'Toute la journée':esc(e.debut)+' – '+esc(e.fin)} · ${esc(/@/.test(e.agenda)?'Pro':(e.agenda||''))}</div></div></div>`).join('')
+    : '<div class="empty">Rien de prévu 🌸</div>';
+  const ta = H.taches.length ? H.taches.map(t=>rowTache(t,true)).join('') : '<div class="empty">Aucune tâche pour aujourd\'hui</div>';
+  const me = H.menage.length ? H.menage.map(m=>`<div class="row"><button class="ck" onclick="menFait('${m.id}',this)"></button>
+      <div class="t">${esc(m.tache)}<div class="m">${esc(m.piece)} · ${esc(m.duree_min)} min</div></div></div>`).join('')
+    : '<div class="empty">Rien à faire, profite ✨</div>';
+  return `
+  <div class="card ${H.repos?'repos':''}"><h2>${H.repos?'🌿 Jour de repos — le pro est masqué':'Journée normale'}
+    <button class="s" onclick="repos(${!H.repos})">${H.repos?'Annuler':'Repos aujourd\'hui'}</button></h2></div>
+  <div class="card"><h2>📅 Aujourd'hui</h2>${ev}</div>
+  <div class="card"><h2>✅ À faire <button class="s" onclick="go('taches')">Tout voir</button></h2>${ta}</div>
+  <div class="card"><h2>🧽 Ménage du jour (3 max)</h2>${me}</div>
+  <div class="grid">
+    <button class="card" style="margin:0" onclick="go('taches')">📥 À trier<br><b>${H.inbox}</b></button>
+    <button class="card" style="margin:0" onclick="go('courses')">🛒 Courses<br><b>${H.courses}</b></button>
+  </div>`;
+}
+async function repos(on){ await call('setRepos', on); toast(on?'Repos activé 🌿':'Repos annulé'); load(); }
+async function menFait(id, el){ el.closest('.row').classList.add('done'); el.textContent='✓'; await call('menageFait', id); toast('Bravo ✨'); load(); }
+
+// ---------- TÂCHES ----------
+function rowTache(t, short){
+  const late = t.date && D_today() && t.date < D_today();
+  const tag = t.domaine ? `<span class="tag ${t.domaine}">${t.domaine}</span>` : '';
+  return `<div class="row ${t.fait==='TRUE'?'done':''}"><button class="ck" onclick="tog('Taches','${t.id}',this)">${t.fait==='TRUE'?'✓':''}</button>
+    <div class="t">${esc(t.titre)}<div class="m">${t.date?(late?'<span class="tag late">en retard '+fmtD(t.date)+'</span>':fmtD(t.date)):''}</div></div>${tag}
+    ${short?'':`<button class="x" onclick="editT('${t.id}')">⋯</button>`}</div>`;
+}
+function D_today(){ return D ? D.today : (H ? new Date().toISOString().slice(0,10) : ''); }
+function vTaches(){
+  const all = D.taches, today = D.today;
+  const inbox = all.filter(t=>!t.domaine && t.fait!=='TRUE');
+  const open = all.filter(t=>t.domaine && t.fait!=='TRUE');
+  const lists = {
+    jour: open.filter(t=>t.date && t.date<=today),
+    semaine: open.filter(t=>t.date && t.date>today && t.date<=addDays(today,7)),
+    plus: open.filter(t=>!t.date || t.date>addDays(today,7)),
+    fait: all.filter(t=>t.fait==='TRUE').slice(-20).reverse()
+  };
+  const cur = (lists[tFiltre]||[]).sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
+  const inb = inbox.length ? `<div class="card"><h2>📥 À trier (${inbox.length})</h2>${inbox.map(t=>`<div class="row"><div class="t">${esc(t.titre)}</div>
+      <button class="s" onclick="trier('${t.id}','perso')">Perso</button><button class="s" onclick="trier('${t.id}','pro')">Pro</button>
+      <button class="s" onclick="versCourses('${t.id}')">🛒</button><button class="x" onclick="supp('Taches','${t.id}')">×</button></div>`).join('')}</div>` : '';
+  const seg = [['jour','Aujourd\'hui'],['semaine','7 jours'],['plus','Plus tard'],['fait','Faites']]
+    .map(([k,l])=>`<button class="${tFiltre===k?'on':''}" onclick="tFiltre='${k}';render()">${l} ${k!=='fait'?'('+lists[k].length+')':''}</button>`).join('');
+  return `${inb}
+  <div class="card"><h2>Nouvelle tâche</h2>
+    <div class="f"><input id="nt" placeholder="Quoi ?"></div>
+    <div class="f"><select id="nd"><option value="perso">Perso</option><option value="pro">Pro</option></select>
+      <input id="ndate" type="date" value="${today}"><button class="p" onclick="newT()">+</button></div></div>
+  <div class="seg">${seg}</div>
+  <div class="card">${cur.length?cur.map(t=>rowTache(t)).join(''):'<div class="empty">Rien ici 🌸</div>'}</div>`;
+}
+async function newT(){ const titre=$('#nt').value.trim(); if(!titre) return;
+  await call('addTache',{titre, domaine:$('#nd').value, date:$('#ndate').value}); toast('Ajouté'); load(); }
+async function trier(id, dom){ await call('updateTache', id, {domaine:dom, date:D.today}); load(); }
+async function versCourses(id){ const t=D.taches.find(x=>x.id===id); await call('addCourse', t.titre); await call('del','Taches',id); toast('→ courses'); load(); }
+async function editT(id){
+  const t=D.taches.find(x=>x.id===id);
+  const d=prompt('Nouvelle date (AAAA-MM-JJ) — vide = sans date. Tape "suppr" pour supprimer.', t.date||'');
+  if(d===null) return;
+  if(d.trim().toLowerCase()==='suppr'){ await call('del','Taches',id); toast('Supprimé'); }
+  else await call('updateTache', id, {date:d.trim()});
+  load();
+}
+
+// ---------- COURSES ----------
+function vCourses(){
+  const c = D.courses, todo = c.filter(x=>x.fait!=='TRUE'), done = c.filter(x=>x.fait==='TRUE');
+  const byR = {}; todo.forEach(x=>(byR[x.rayon||'Autre']=byR[x.rayon||'Autre']||[]).push(x));
+  const order = D.rayons.filter(r=>byR[r]).concat(Object.keys(byR).filter(r=>!D.rayons.includes(r)));
+  const list = order.map(r=>`<div class="rayon">${esc(r)}</div>`+byR[r].map(x=>`<div class="row"><button class="ck" onclick="tog('Courses','${x.id}',this)"></button>
+      <div class="t">${esc(x.article)}</div><button class="x" onclick="supp('Courses','${x.id}')">×</button></div>`).join('')).join('');
+  return `<div class="card"><h2>Ajouter</h2>
+    <div class="f"><input id="nc" placeholder="Article (ou plusieurs : lait, œufs)"></div>
+    <div class="f"><select id="nr">${D.rayons.map(r=>`<option>${r}</option>`).join('')}</select><button class="p" onclick="newC()">+</button></div>
+    <div class="hint">Rayon auto si l'article est dans tes stocks.</div></div>
+  <div class="card"><h2>À acheter (${todo.length})</h2>${list||'<div class="empty">Liste vide 🎉</div>'}</div>
+  ${done.length?`<div class="card"><h2>Dans le panier (${done.length}) <button class="s" onclick="clearC()">Vider</button></h2>${done.map(x=>`<div class="row done"><button class="ck" onclick="tog('Courses','${x.id}',this)">✓</button><div class="t">${esc(x.article)}</div></div>`).join('')}</div>`:''}`;
+}
+async function newC(){ const v=$('#nc').value.trim(); if(!v) return; const r=$('#nr').value;
+  for (const a of v.split(',').map(s=>s.trim()).filter(Boolean)) await call('addCourse', a, r==='Autre'?'':r);
+  toast('Ajouté'); load(); }
+async function clearC(){ await call('clearCoursesFaites'); load(); }
+
+// ---------- MAISON ----------
+function vMaison(){
+  const m = D.menage;
+  const rowM = x=>`<div class="row"><button class="ck" onclick="menFait('${x.id}',this)"></button>
+    <div class="t">${esc(x.tache)}<div class="m">${esc(x.piece)} · tous les ${esc(x.frequence_jours)} j · ${x.derniere_fois?'fait le '+fmtD(x.derniere_fois):'jamais noté'}</div></div>
+    ${x.retard>0?`<span class="tag late">+${x.retard} j</span>`:''}</div>`;
+  const dus = m.filter(x=>x.du), ok = m.filter(x=>!x.du);
+  const bas = D.stocks.filter(s=>s.etat==='bas');
+  return `<div class="card"><h2>🧽 À faire (${dus.length})</h2><div class="hint" style="margin-top:0">Pas besoin de tout faire : 3 par jour suffisent.</div>${dus.map(rowM).join('')||'<div class="empty">Tout est à jour ✨</div>'}</div>
+  <div class="card"><h2>📦 Stocks — tape quand presque fini</h2>
+    ${bas.length?'<div class="m">Déjà dans les courses : '+bas.map(s=>esc(s.produit)).join(', ')+'</div>':''}
+    <div class="seg">${D.stocks.filter(s=>s.etat!=='bas').map(s=>`<button onclick="bas('${s.id}')">${esc(s.produit)}</button>`).join('')}</div>
+    <div class="f"><input id="ns" placeholder="Nouveau produit suivi"><select id="nsr">${D.rayons.map(r=>`<option>${r}</option>`).join('')}</select><button onclick="newS()">+</button></div></div>
+  <div class="card"><h2>Ménage à jour</h2>${ok.map(rowM).join('')}
+    <div class="f"><input id="nm" placeholder="Nouvelle tâche ménage"><input id="nmf" type="number" placeholder="tous les … jours" style="max-width:130px"><button onclick="newM()">+</button></div></div>
+  <div class="hint">Problème dans le logement (fuite, panne…) ? Ajoute une tâche « Signaler à l'agence : … ».</div>`;
+}
+async function bas(id){ await call('stockBas', id); toast('→ courses'); load(); }
+async function newS(){ const p=$('#ns').value.trim(); if(!p) return; await call('addStock', p, $('#nsr').value); load(); }
+async function newM(){ const t=$('#nm').value.trim(); if(!t) return; await call('addMenage', t, 'Tout', $('#nmf').value||7, 10); load(); }
+
+// ---------- MENUS ----------
+function vMenus(){
+  const mm = D.menus.filter(x=>x.semaine===semaine);
+  const get = (j,r)=>mm.find(x=>x.jour===j && x.repas===r) || {};
+  const cell = (j,r)=>{ const x=get(j,r); return `<div><div class="m">${r}</div>
+    <input value="${esc(x.plat)}" placeholder="Plat" onchange="saveMenu('${j}','${r}',this,'plat')" data-k="${j}|${r}|plat">
+    <input value="${esc(x.ingredients)}" placeholder="Ingrédients, séparés, par, virgules" style="margin-top:4px;font-size:13px" onchange="saveMenu('${j}','${r}',this,'ingredients')" data-k="${j}|${r}|ingredients"></div>`; };
+  return `<div class="card"><h2><button class="s" onclick="semaine=addDays(semaine,-7);render()">◀</button> Semaine du ${fmtD(semaine)} <button class="s" onclick="semaine=addDays(semaine,7);render()">▶</button></h2>
+    <button class="p" style="width:100%" onclick="toC()">🛒 Ajouter les ingrédients aux courses</button></div>
+  ${JOURS.map(j=>`<div class="card"><h2>${j}</h2><div class="grid">${cell(j,'Midi')}${cell(j,'Soir')}</div></div>`).join('')}`;
+}
+async function saveMenu(j, r){
+  const plat = document.querySelector(`[data-k="${j}|${r}|plat"]`).value;
+  const ing = document.querySelector(`[data-k="${j}|${r}|ingredients"]`).value;
+  await call('setMenu', semaine, j, r, plat, ing); toast('Enregistré');
+  D = await call('getAll');
+}
+async function toC(){ const n = await call('menusToCourses', semaine); toast(n+' ingrédient(s) → courses'); }
+
+// ---------- COMMUN ----------
+async function tog(sheet, id, el){ const row=el.closest('.row'); row.classList.toggle('done'); el.textContent=row.classList.contains('done')?'✓':''; await call('toggle', sheet, id); load(); }
+async function supp(sheet, id){ await call('del', sheet, id); load(); }
+function openCap(){ $('#cap').classList.add('on'); setTimeout(()=>$('#capT').focus(),50); }
+function closeCap(){ $('#cap').classList.remove('on'); $('#capT').value=''; }
+async function doCap(){ const t=$('#capT').value.trim(); if(!t) return; closeCap();
+  const r = await call('capture', t); toast({courses:'→ courses 🛒',pro:'→ tâche pro',inbox:'→ à trier 📥'}[r]||'OK'); load(); }
+$('#capT').addEventListener('keydown', e=>{ if(e.key==='Enter') doCap(); });
+
+load();
+</script>
+</body>
+</html>
