@@ -28,7 +28,7 @@ button.x{background:none;color:var(--mute);padding:4px 8px;font-size:18px}
 input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;width:100%;color:var(--ink)}
 .f{display:flex;gap:8px;margin-top:8px}.f>*{flex:1}.f>button{flex:none}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;background:none;border-radius:0;padding:10px 0 8px;font-size:11px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button{flex:1;min-width:0;background:none;border-radius:0;padding:10px 0 8px;font-size:11px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button b{font-size:21px;font-weight:normal}nav button.on{color:var(--acc)}
 .fab{position:fixed;right:18px;bottom:calc(80px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--acc);color:#fff;font-size:30px;box-shadow:0 4px 12px rgba(228,122,166,.45);z-index:6;padding:0}
 .sheet{position:fixed;inset:0;background:rgba(40,20,40,.35);display:none;align-items:flex-end;z-index:9}
@@ -51,6 +51,7 @@ nav button b{font-size:21px;font-weight:normal}nav button.on{color:var(--acc)}
 <button class="fab" onclick="openCap()">+</button>
 <nav id="nav">
   <button data-v="home" class="on"><b>🏠</b>Accueil</button>
+  <button data-v="agenda"><b>📅</b>Agenda</button>
   <button data-v="taches"><b>✅</b>Tâches</button>
   <button data-v="courses"><b>🛒</b>Courses</button>
   <button data-v="maison"><b>🧽</b>Maison</button>
@@ -70,7 +71,7 @@ let KEY = '';
 try { const m = location.hash.match(/k=([a-f0-9]+)/); if (m) { localStorage.setItem('mavie_k', m[1]); } KEY = localStorage.getItem('mavie_k') || ''; } catch(e) { const m = location.hash.match(/k=([a-f0-9]+)/); KEY = m ? m[1] : ''; }
 if (!KEY) { KEY = (prompt('Clé de l\'app (une seule fois) :') || '').trim(); try { localStorage.setItem('mavie_k', KEY); } catch(e) {} } const API = "https://script.google.com/macros/s/AKfycbzNBxZojnQRXSYF-kJ-0BJl8pSoMuaV8t1MvRHmkJMlfAYRUUl_BbLqLVIiutDRNOSi5g/exec";
 const JOURS = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
-let view = 'home', D = null, H = null, semaine = null, tFiltre = 'jour';
+let view = 'home', D = null, H = null, A = null, semaine = null, semA = null, tFiltre = 'jour';
 
 async function call(fn, ...args){ try { const r = await fetch(API + '?k=' + KEY + '&api=rpc&fn=' + fn + '&a=' + encodeURIComponent(JSON.stringify(args)) + '&_=' + Date.now(), {credentials:'omit'}); const j = await r.json(); if (j.error) throw new Error(j.error); return j.r; } catch (e) { toast('⚠️ ' + e.message); throw e; } }
 const $ = s => document.querySelector(s);
@@ -83,22 +84,24 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => go(b.data
 function go(v){ view=v; document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v)); render(); load(); }
 
 async function load(){
-  if (view==='home') H = await call('getHome'); else D = await call('getAll');
+  if (!semA) { const d=new Date(); d.setDate(d.getDate()-((d.getDay()+6)%7)); semA=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  if (view==='home') H = await call('getHome'); else if (view==='agenda') A = await call('getSemaine', semA); else D = await call('getAll');
   if (D && !semaine) semaine = D.semaine;
   render();
 }
 
 function render(){
   const v = $('#v');
-  const titles = {home:'Ma vie',taches:'Tâches',courses:'Courses',maison:'Maison',menus:'Menus'};
+  const titles = {home:'Ma vie',agenda:'Agenda',taches:'Tâches',courses:'Courses',maison:'Maison',menus:'Menus'};
   $('#ttl').textContent = titles[view];
   $('#sub').textContent = new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-  if (view==='home' ? !H : !D) { v.innerHTML='<div class="load">Chargement…</div>'; return; }
-  v.innerHTML = ({home:vHome,taches:vTaches,courses:vCourses,maison:vMaison,menus:vMenus})[view]();
+  if (view==='home' ? !H : view==='agenda' ? !A : !D) { v.innerHTML='<div class="load">Chargement…</div>'; return; }
+  v.innerHTML = ({home:vHome,agenda:vAgenda,taches:vTaches,courses:vCourses,maison:vMaison,menus:vMenus})[view]();
 }
 
 // ---------- ACCUEIL ----------
 function vHome(){
+  H.events = H.events.filter(e=>!/num[ée]ros? de semaine/i.test(e.agenda||''));
   const ev = H.events.length ? H.events.map(e=>`<div class="row"><span class="dot" style="background:${esc(e.couleur||'#ccc')}"></span>
       <div class="t">${esc(e.titre)}<div class="m">${e.journee?'Toute la journée':esc(e.debut)+' – '+esc(e.fin)} · ${esc(/@/.test(e.agenda)?'Pro':(e.agenda||''))}</div></div></div>`).join('')
     : '<div class="empty">Rien de prévu 🌸</div>';
@@ -224,6 +227,34 @@ async function saveMenu(j, r){
   D = await call('getAll');
 }
 async function toC(){ const n = await call('menusToCourses', semaine); toast(n+' ingrédient(s) → courses'); }
+
+// ---------- AGENDA ----------
+const JCOURT = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+function isoToday(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function vAgenda(){
+  const today = isoToday();
+  const perso = (A.agendas.find(a=>/perso/i.test(a.nom))||A.agendas[0]||{}).id;
+  const days = [0,1,2,3,4,5,6].map(i=>addDays(semA,i));
+  const list = days.map((d,i)=>{
+    const evs = A.events.filter(e=>e.date===d && !/num[ée]ros? de semaine/i.test(e.agenda));
+    return `<div class="card" ${d===today?'style="outline:2px solid var(--acc)"':''}><h2>${JCOURT[i]} ${fmtD(d)}${d===today?' · aujourd\'hui':''}
+      <button class="s" onclick="addPour('${d}')">+</button></h2>
+      ${evs.length?evs.map(e=>`<div class="row"><span class="dot" style="background:${esc(e.couleur||'#ccc')}"></span>
+        <div class="t">${esc(e.titre)}<div class="m">${e.journee?'Toute la journée':esc(e.debut)+' – '+esc(e.fin)} · ${esc(e.agenda)}</div></div>
+        ${e.modifiable?`<button class="x" onclick="delEv('${esc(e.cal)}','${esc(e.id)}','${e.date}')">×</button>`:''}</div>`).join(''):'<div class="empty">Libre 🌸</div>'}</div>`;
+  }).join('');
+  return `<div class="card"><h2><button class="s" onclick="semA=addDays(semA,-7);A=null;render();load()">◀</button> Semaine du ${fmtD(semA)} <button class="s" onclick="semA=addDays(semA,7);A=null;render();load()">▶</button></h2>
+    <div id="evForm"><div class="f"><input id="et" placeholder="Quoi ? (ex : ménage salon, appel agence)"></div>
+    <div class="f"><input id="ed" type="date" value="${today}"><select id="ec">${A.agendas.map(a=>`<option value="${esc(a.id)}" ${a.id===perso?'selected':''}>${esc(a.nom)}</option>`).join('')}</select></div>
+    <div class="f"><input id="eh1" type="time" value="10:00"><input id="eh2" type="time" value="11:00"><button class="p" onclick="newEv()">Ajouter</button></div>
+    <label class="hint"><input type="checkbox" id="ej" style="width:auto"> Toute la journée</label></div></div>
+  ${list}`;
+}
+function addPour(d){ $('#ed').value=d; $('#et').focus(); window.scrollTo({top:0,behavior:'smooth'}); }
+async function newEv(){ const titre=$('#et').value.trim(); if(!titre) return;
+  await call('addEvent',{titre, date:$('#ed').value, debut:$('#eh1').value, fin:$('#eh2').value, journee:$('#ej').checked, cal:$('#ec').value});
+  toast('Ajouté à l\'agenda 📅'); load(); }
+async function delEv(cal,id,date){ if(!confirm('Supprimer cet événement (seulement ce jour-là) ?')) return; await call('delEvent',cal,id,date); toast('Supprimé'); load(); }
 
 // ---------- COMMUN ----------
 async function tog(sheet, id, el){ const row=el.closest('.row'); row.classList.toggle('done'); el.textContent=row.classList.contains('done')?'✓':''; await call('toggle', sheet, id); load(); }
