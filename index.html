@@ -17,7 +17,7 @@ main{padding:6px 14px;max-width:720px;margin:auto}
 .row:first-of-type{border-top:0}
 .row .t{flex:1;min-width:0}.row .m{color:var(--mute);font-size:13px}
 .done .t{text-decoration:line-through;color:var(--mute)}
-.ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--acc);flex:none;display:grid;place-items:center;background:#fff}
+.ck{width:28px;height:28px;min-width:28px;padding:0!important;border-radius:50%!important;border:2px solid var(--acc);flex:none;display:flex;align-items:center;justify-content:center;background:#fff;font-size:15px;line-height:1;color:#fff;align-self:center;box-sizing:border-box}
 .done .ck{background:var(--acc);color:#fff}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#f3eef5;color:var(--mute);white-space:nowrap}
@@ -103,7 +103,7 @@ function vHome(){
       <div class="t">${esc(e.titre)}<div class="m">${e.journee?'Toute la journée':esc(e.debut)+' – '+esc(e.fin)} · ${esc(/@/.test(e.agenda)?'Pro':(e.agenda||''))}</div></div></div>`).join('')
     : '<div class="empty">Rien de prévu 🌸</div>';
   const ta = H.taches.length ? H.taches.map(t=>rowTache(t,true)).join('') : '<div class="empty">Aucune tâche pour aujourd\'hui</div>';
-  const me = H.menage.length ? H.menage.map(m=>`<div class="row"><button class="ck" onclick="menFait('${m.id}',this)"></button>
+  const me = H.menage.length ? H.menage.map(m=>`<div class="row ${m.fait?'done':''}"><button class="ck" onclick="menFait('${m.id}',this)">${m.fait?'✓':''}</button>
       <div class="t">${esc(m.tache)}<div class="m">${esc(m.piece)} · ${esc(m.duree_min)} min</div></div></div>`).join('')
     : '<div class="empty">Rien à faire, profite ✨</div>';
   return `
@@ -118,7 +118,7 @@ function vHome(){
   </div>`;
 }
 async function repos(on){ await call('setRepos', on); toast(on?'Repos activé 🌿':'Repos annulé'); load(); }
-async function menFait(id, el){ el.closest('.row').classList.add('done'); el.textContent='✓'; await call('menageFait', id); toast('Bravo ✨'); load(); }
+async function menFait(id, el){ const row=el.closest('.row'); const on=!row.classList.contains('done'); row.classList.toggle('done',on); el.textContent=on?'✓':''; await call('menageToggle', id); if(on) toast('Bravo ✨'); load(); }
 
 // ---------- TÂCHES ----------
 function rowTache(t, short){
@@ -188,7 +188,7 @@ async function clearC(){ await call('clearCoursesFaites'); load(); }
 // ---------- MAISON ----------
 function vMaison(){
   const m = D.menage;
-  const rowM = x=>`<div class="row"><button class="ck" onclick="menFait('${x.id}',this)"></button>
+  const rowM = x=>`<div class="row ${x.fait?'done':''}"><button class="ck" onclick="menFait('${x.id}',this)">${x.fait?'✓':''}</button>
     <div class="t">${esc(x.tache)}<div class="m">${esc(x.piece)} · tous les ${esc(x.frequence_jours)} j · ${x.derniere_fois?'fait le '+fmtD(x.derniere_fois):'jamais noté'}</div></div>
     ${x.retard>0?`<span class="tag late">+${x.retard} j</span>`:''}</div>`;
   const dus = m.filter(x=>x.du), ok = m.filter(x=>!x.du);
